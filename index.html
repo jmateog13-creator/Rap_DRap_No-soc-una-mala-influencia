@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D_Rap: Test Interactiu de Música Urbana</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d0d0d;
+        }
+        .card-bg {
+            background-color: #1a1a1a;
+            border: 2px solid #333;
+        }
+        /* Estils per a la Interactivitat del Test */
+        .quiz-option {
+            background-color: #2d3748; /* bg-gray-700 */
+            color: #e2e8f0; /* text-gray-200 */
+            border: 1px solid transparent;
+            transition: background-color 0.15s, border-color 0.15s;
+            /* Asegura que el texto esté visible después de la comprobación */
+            pointer-events: auto; 
+        }
+        .quiz-option:hover {
+            background-color: #4a5568; /* bg-gray-600 */
+        }
+        .quiz-option.selected {
+            background-color: #4c51bf; /* bg-indigo-700 */
+            border-color: #6366f1;
+            box-shadow: 0 0 5px #6366f1;
+            font-weight: 600;
+        }
+        /* Estils de Feedback per al Quiz */
+        .quiz-option.correct {
+            background-color: #059669 !important; /* VERD: Correcte */
+            pointer-events: none;
+        }
+        .quiz-option.incorrect {
+            background-color: #dc2626 !important; /* VERMELL: Incorrecte */
+            pointer-events: none;
+        }
+        .vf-button.correct, .vf-button.selected-v.correct {
+            background-color: #059669 !important; /* VERD: Correcte V */
+            box-shadow: 0 0 8px #10b981;
+            pointer-events: none;
+        }
+        .vf-button.incorrect, .vf-button.selected-f.incorrect {
+            background-color: #dc2626 !important; /* VERMELL: Incorrecte F */
+            box-shadow: 0 0 8px #ef4444;
+            pointer-events: none;
+        }
+
+
+        /* Estils per al Matching (Quiz de Comprensió) */
+        .matching-item {
+            cursor: pointer;
+            border: 2px solid #4a5568;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .matching-item.selected-match {
+            border-color: #ec4899; /* pink-500 */
+            background-color: #252f41;
+            box-shadow: 0 0 5px #ec4899;
+        }
+        .matching-item.matched {
+            border-color: #3b82f6; /* blue-500 */
+            background-color: #1e3a8a; /* blue-900 */
+            color: white;
+            pointer-events: none; /* Deshabilita després de fer la parella */
+        }
+        /* Estils de Feedback per a Matching */
+        .matching-item.match-correct {
+            background-color: #059669 !important; /* VERD: Correcte */
+            border-color: #10b981;
+            pointer-events: none;
+        }
+        .matching-item.match-incorrect {
+            background-color: #dc2626 !important; /* VERMELL: Incorrecte */
+            border-color: #ef4444;
+            pointer-events: none;
+        }
+
+        /* Estils per a la nova activitat de selecció (Rappers) */
+        .rapper-button {
+            background-color: #2d3748;
+            color: #e2e8f0;
+            border: 2px solid transparent;
+            transition: transform 0.15s, border-color 0.15s, background-color 0.15s;
+        }
+        .rapper-button:hover:not(.selected-rapper) {
+            background-color: #4a5568;
+            transform: scale(1.02);
+        }
+        .rapper-button.selected-rapper {
+            background-color: #ec4899; /* pink-500 */
+            border-color: #f9a8d4; /* pink-200 */
+            font-weight: 700;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px #ec4899;
+        }
+        /* Visualització dels resultats */
+        .rapper-button.correct {
+            background-color: #059669 !important; /* VERD: Correcte */
+            border-color: #10b981;
+            pointer-events: none; 
+        }
+        .rapper-button.incorrect {
+            background-color: #dc2626 !important; /* VERMELL: Incorrecte */
+            border-color: #ef4444;
+            pointer-events: none; 
+        }
+        /* Els botons no seleccionats (ni els correctes ni els incorrectes) es deshabiliten i es redueix opacitat */
+        .rapper-button[disabled] {
+            opacity: 0.5;
+            pointer-events: none; 
+        }
+        .rapper-score-good {
+            color: #10b981; /* emerald-500 */
+            font-weight: bold;
+        }
+        .rapper-score-bad {
+            color: #ef4444; /* red-500 */
+            font-weight: bold;
+        }
+
+        /* Estilos Drag & Drop */
+        .draggable {
+            cursor: grab;
+            background-color: #3b82f6; /* blue-500 */
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+        }
+        .draggable:active {
+            cursor: grabbing;
+        }
+        .dropzone {
+            background-color: #333;
+            border: 2px dashed #4a5568;
+            transition: border-color 0.3s;
+        }
+        .dropzone.drag-over {
+            border-color: #10b981; /* emerald-500 */
+        }
+        .dropzone.correct-drop {
+            background-color: #05966950; /* Verde pálido */
+            border-color: #10b981;
+        }
+        .dropzone.incorrect-drop {
+            background-color: #dc262650; /* Rojo pálido */
+            border-color: #ef4444;
+        }
+        .drag-match {
+            background-color: #4a5568; /* grey-600 */
+            pointer-events: none; /* Deshabilita una vez se suelta */
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <header class="text-center mb-10 p-6 bg-gray-900/50 rounded-xl shadow-lg border-b-4 border-indigo-500">
+        <h1 class="text-3xl md:text-5xl font-extrabold text-white mb-2">D_RAP: No Soc una Mala Influència</h1>
+        <p class="text-indigo-400 text-lg md:text-xl">Música Urbana per a 3r d'ESO: Comprensió i Creació</p>
+    </header>
+
+    <!-- Secció de Preguntes de Comprensió (Test) -->
+    <section class="mb-12" id="quiz-section">
+        <h2 class="text-2xl md:text-3xl font-bold text-indigo-400 mb-6 border-b-2 border-indigo-400 pb-2">1. Test de Comprensió</h2>
+
+        <div class="space-y-6">
+            
+            <!-- --------------------------------------- -->
+            <!-- PREGUNTES DE TIPUS TEST (10) -->
+            <!-- --------------------------------------- -->
+            <h3 class="text-xl font-bold text-white mt-8 mb-4">A. Selecció Múltiple (Marca una opció)</h3>
+
+            <!-- MCQ 1 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">1. Quin és el gènere musical central del reportatge?</p>
+                <div class="space-y-2" data-correct-mcq="C">
+                    <button data-question-id="mcq1" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) Pop Llatí</button>
+                    <button data-question-id="mcq1" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) Música Clàssica</button>
+                    <button data-question-id="mcq1" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) Rap / Música Urbana</button>
+                    <button data-question-id="mcq1" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) Jazz Fusion</button>
+                </div>
+            </div>
+
+            <!-- MCQ 2 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">2. Quina és la temàtica principal de la lletra de "Tu Llamada" (3:49)?</p>
+                <div class="space-y-2" data-correct-mcq="B">
+                    <button data-question-id="mcq2" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) La vida nocturna de Barcelona</button>
+                    <button data-question-id="mcq2" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) La melancolia i l'autocrítica personal</button>
+                    <button data-question-id="mcq2" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) La superació en l'esport</button>
+                    <button data-question-id="mcq2" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) La història de la Màsia</button>
+                </div>
+            </div>
+
+            <!-- MCQ 3 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">3. Quina celebració popular catalana va inspirar el títol "Foc i Fum"?</p>
+                <div class="space-y-2" data-correct-mcq="C">
+                    <button data-question-id="mcq3" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) Nadal</button>
+                    <button data-question-id="mcq3" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) Diada de Sant Jordi</button>
+                    <button data-question-id="mcq3" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) Revetlla de Sant Joan</button>
+                    <button data-question-id="mcq3" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) Festa de la Mercè</button>
+                </div>
+            </div>
+
+            <!-- MCQ 4 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">4. Quin és el nom de l'espai públic on es feien les Batalles de Galls (MACBA)?</p>
+                <div class="space-y-2" data-correct-mcq="B">
+                    <button data-question-id="mcq4" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) Plaça de Catalunya</button>
+                    <button data-question-id="mcq4" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) Plaça dels Àngels</button>
+                    <button data-question-id="mcq4" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) El Born Centre Cultural</button>
+                    <button data-question-id="mcq4" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) Parc Güell</button>
+                </div>
+            </div>
+
+            <!-- MCQ 5 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">5. Segons Elane (0:45), quin tipus de relació ajuda a superar la competitivitat entre dones?</p>
+                <div class="space-y-2" data-correct-mcq="C">
+                    <button data-question-id="mcq5" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) L'èxit individual</button>
+                    <button data-question-id="mcq5" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) La rivalitat en el ball</button>
+                    <button data-question-id="mcq5" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) La creació i col·laboració musical</button>
+                    <button data-question-id="mcq5" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) La recerca d'un mateix noi</button>
+                </div>
+            </div>
+
+            <!-- MCQ 6 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">6. Quin artista és esmentat com a un dels primers a creure en la "moguda" de la Màsia?</p>
+                <div class="space-y-2" data-correct-mcq="C">
+                    <button data-question-id="mcq6" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) Elane</button>
+                    <button data-question-id="mcq6" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) Khaay</button>
+                    <button data-question-id="mcq6" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) Marcel (també conegut com a Deibit o SDLH)</button>
+                    <button data-question-id="mcq6" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) Tribade</button>
+                </div>
+            </div>
+
+            <!-- MCQ 7 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">7. A quin concepte fa referència el terme "Beat" en la música urbana?</p>
+                <div class="space-y-2" data-correct-mcq="C">
+                    <button data-question-id="mcq7" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) La lletra de la cançó</button>
+                    <button data-question-id="mcq7" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) La melodia principal</button>
+                    <button data-question-id="mcq7" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) La base rítmica i instrumental</button>
+                    <button data-question-id="mcq7" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) El vestuari de l'artista</button>
+                </div>
+            </div>
+
+            <!-- MCQ 8 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">8. Què simbolitza visualment la poma podrida que es veu al vídeo (0:59, 6:38)?</p>
+                <div class="space-y-2" data-correct-mcq="B">
+                    <button data-question-id="mcq8" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) El menjar sa</button>
+                    <button data-question-id="mcq8" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) Una mala influència/cosa dolenta</button>
+                    <button data-question-id="mcq8" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) La feina en equip</button>
+                    <button data-question-id="mcq8" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) La tardor</button>
+                </div>
+            </div>
+
+            <!-- MCQ 9 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">9. Qui és esmentat com a pioner en voler fer música urbana utilitzant la cultura catalana?</p>
+                <div class="space-y-2" data-correct-mcq="C">
+                    <button data-question-id="mcq9" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) SDLH</button>
+                    <button data-question-id="mcq9" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) Elane</button>
+                    <button data-question-id="mcq9" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) Qosta</button>
+                    <button data-question-id="mcq9" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) Tots els artistes</button>
+                </div>
+            </div>
+
+            <!-- MCQ 10 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">10. Quina actitud tenia Sergio quan anava a les Batalles de Galls amb Marcel, segons el vídeo?</p>
+                <div class="space-y-2" data-correct-mcq="C">
+                    <button data-question-id="mcq10" data-option="A" class="quiz-option w-full p-3 text-left rounded-lg">A) Era el campió de totes</button>
+                    <button data-question-id="mcq10" data-option="B" class="quiz-option w-full p-3 text-left rounded-lg">B) No hi anava mai</button>
+                    <button data-question-id="mcq10" data-option="C" class="quiz-option w-full p-3 text-left rounded-lg">C) Era més novato i va anar-hi sol la primera vegada</button>
+                    <button data-question-id="mcq10" data-option="D" class="quiz-option w-full p-3 text-left rounded-lg">D) Només anava a fumar</button>
+                </div>
+            </div>
+
+            <!-- --------------------------------------- -->
+            <!-- PREGUNTES DE VERTADER O FALS (5) -->
+            <!-- --------------------------------------- -->
+            <h3 class="text-xl font-bold text-white mt-10 mb-4">B. Vertader o Fals (Marca V o F)</h3>
+
+            <!-- V/F 1 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">11. El reportatge mostra que la música urbana només parla de festa i no de sentiments.</p>
+                <div class="flex space-x-4" data-correct-vf="F">
+                    <button data-question-id="vf1" data-option="V" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-emerald-600 transition duration-150">Vertader (V)</button>
+                    <button data-question-id="vf1" data-option="F" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-red-600 transition duration-150">Fals (F)</button>
+                </div>
+            </div>
+
+            <!-- V/F 2 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">12. Elane afirma que l'amistat entre nois i noies és exactament igual.</p>
+                <div class="flex space-x-4" data-correct-vf="F">
+                    <button data-question-id="vf2" data-option="V" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-emerald-600 transition duration-150">Vertader (V)</button>
+                    <button data-question-id="vf2" data-option="F" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-red-600 transition duration-150">Fals (F)</button>
+                </div>
+            </div>
+
+            <!-- V/F 3 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">13. El vídeo inclou imatges d'un correfoc durant la Revetlla de Sant Joan.</p>
+                <div class="flex space-x-4" data-correct-vf="V">
+                    <button data-question-id="vf3" data-option="V" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-emerald-600 transition duration-150">Vertader (V)</button>
+                    <button data-question-id="vf3" data-option="F" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-red-600 transition duration-150">Fals (F)</button>
+                </div>
+            </div>
+
+            <!-- V/F 4 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">14. Un beat de "Lofi" (low fidelity) es descriu com a reflexiu i atmosfèric.</p>
+                <div class="flex space-x-4" data-correct-vf="V">
+                    <button data-question-id="vf4" data-option="V" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-emerald-600 transition duration-150">Vertader (V)</button>
+                    <button data-question-id="vf4" data-option="F" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-red-600 transition duration-150">Fals (F)</button>
+                </div>
+            </div>
+
+            <!-- V/F 5 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl">
+                <p class="text-lg font-semibold text-white mb-3">15. Els artistes de rap de vegades utilitzen elements de producció (samples) poc comuns.</p>
+                <div class="flex space-x-4" data-correct-vf="V">
+                    <button data-question-id="vf5" data-option="V" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-emerald-600 transition duration-150">Vertader (V)</button>
+                    <button data-question-id="vf5" data-option="F" class="vf-button w-1/2 p-3 rounded-lg text-white bg-gray-600 hover:bg-red-600 transition duration-150">Fals (F)</button>
+                </div>
+            </div>
+
+            <!-- --------------------------------------- -->
+            <!-- PREGUNTES DE RELACIONAR CONCEPTES (2) -->
+            <!-- --------------------------------------- -->
+            <h3 class="text-xl font-bold text-white mt-10 mb-4">C. Relacionar Conceptes (Clica una opció de cada columna per fer la parella)</h3>
+
+            <!-- Matching 1 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl" data-correct-match="A=Y;B=Z;C=X">
+                <p class="text-lg font-semibold text-white mb-3">16. Relaciona l'artista amb el seu concepte:</p>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <button data-match-group="m1" data-match-id="A" data-match-column="left" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Qosta</button>
+                        <button data-match-group="m1" data-match-id="B" data-match-column="left" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Elane</button>
+                        <button data-match-group="m1" data-match-id="C" data-match-column="left" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Marcel / SDLH</button>
+                    </div>
+                    <div class="space-y-2">
+                        <button data-match-group="m1" data-match-id="X" data-match-column="right" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Líder i motor de la moguda</button>
+                        <button data-match-group="m1" data-match-id="Y" data-match-column="right" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Batalles de Galls al MACBA</button>
+                        <button data-match-group="m1" data-match-id="Z" data-match-column="right" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Col·laboració amb el grup Tribade</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Matching 2 -->
+            <div class="quiz-container p-6 card-bg rounded-xl shadow-xl" data-correct-match="A=Z;B=Y;C=X">
+                <p class="text-lg font-semibold text-white mb-3">17. Relaciona l'estil musical amb la seva característica principal:</p>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <button data-match-group="m2" data-match-id="A" data-match-column="left" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Trap</button>
+                        <button data-match-group="m2" data-match-id="B" data-match-column="left" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Boom Bap</button>
+                        <button data-match-group="m2" data-match-id="C" data-match-column="left" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Lofi</button>
+                    </div>
+                    <div class="space-y-2">
+                        <button data-match-group="m2" data-match-id="X" data-match-column="right" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Ritmes relaxats i atmosfèrics</button>
+                        <button data-match-group="m2" data-match-id="Y" data-match-column="right" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Ritmes clàssics i lents</button>
+                        <button data-match-group="m2" data-match-id="Z" data-match-column="right" class="matching-item w-full p-3 rounded-lg text-left text-gray-200">Ritmes ràpids i enèrgics</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        
+        <!-- Botó de Comprovació del Quiz (Secció 1) -->
+        <div class="flex justify-center mt-8 space-x-4">
+            <button id="comprova-quiz-button" class="bg-indigo-700 hover:bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg transition duration-200 transform hover:scale-[1.05] w-full md:w-1/3">
+                COMPROVA QÜESTIONARI (17 PREGUNTES)
+            </button>
+            <button id="reinicia-quiz-button" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-lg transition duration-200 transform hover:scale-[1.05] w-full md:w-1/3">
+                REINICIA QÜESTIONARI
+            </button>
+        </div>
+        <div id="quiz-feedback-area" class="mt-4 p-4 card-bg rounded-lg hidden">
+            <h3 class="text-xl font-bold text-indigo-400 mb-2">Resultats del Qüestionari:</h3>
+            <p id="quiz-score" class="text-lg text-white mb-2"></p>
+            <p class="text-sm text-gray-400">Pots veure si has encertat o fallat en el color de la teva resposta seleccionada.</p>
+        </div>
+    </section>
+
+    <!-- Secció d'Activitat Lúdica 1: Selecció de Rapers Catalans -->
+    <section class="bg-pink-900/20 p-6 md:p-8 rounded-xl shadow-2xl mb-12">
+        <h2 class="text-2xl md:text-3xl font-bold text-white mb-4 border-b-2 border-pink-400 pb-2">2. Activitat Lúdica: Quins són d'aquí?</h2>
+
+        <p class="text-gray-300 mb-6">Selecciona els **10 artistes** d'aquesta llista que són catalans o catalanoparlants. Fes clic a "Comprova" quan acabis. (Hi ha 12 opcions correctes, tria'n 10!)</p>
+
+        <div id="rapper-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+            <!-- Rapers (12 Catalans (C) i 13 No Catalans/Espanyols (NC)) -->
+            <button data-rapper="Ayax y Prok" data-origin="NC" class="rapper-button p-3 rounded-lg">Ayax y Prok</button>
+            <button data-rapper="Elane" data-origin="C" class="rapper-button p-3 rounded-lg">Elane</button>
+            <button data-rapper="Khaay" data-origin="C" class="rapper-button p-3 rounded-lg">Khaay</button>
+            <button data-rapper="Nathy Peluso" data-origin="NC" class="rapper-button p-3 rounded-lg">Nathy Peluso</button>
+            <button data-rapper="Qosta" data-origin="C" class="rapper-button p-3 rounded-lg">Qosta</button>
+            <button data-rapper="C. Tangana" data-origin="NC" class="rapper-button p-3 rounded-lg">C. Tangana</button>
+            <button data-rapper="Senyor Oca" data-origin="C" class="rapper-button p-3 rounded-lg">Senyor Oca</button>
+            <button data-rapper="Bad Gyal" data-origin="C" class="rapper-button p-3 rounded-lg">Bad Gyal</button>
+            <button data-rapper="Tribade" data-origin="C" class="rapper-button p-3 rounded-lg">Tribade</button>
+            <button data-rapper="Delaossa" data-origin="NC" class="rapper-button p-3 rounded-lg">Delaossa</button>
+            <button data-rapper="Santa Salut" data-origin="C" class="rapper-button p-3 rounded-lg">Santa Salut</button>
+            <button data-rapper="Hard GZ" data-origin="NC" class="rapper-button p-3 rounded-lg">Hard GZ</button>
+            <button data-rapper="Lágrimas de Sangre" data-origin="C" class="rapper-button p-3 rounded-lg">Lágrimas de Sangre</button>
+            <button data-rapper="Shotta" data-origin="NC" class="rapper-button p-3 rounded-lg">Shotta</button>
+            <button data-rapper="Qimera" data-origin="C" class="rapper-button p-3 rounded-lg">Qimera</button>
+            <button data-rapper="Quevedo" data-origin="NC" class="rapper-button p-3 rounded-lg">Quevedo</button>
+            <button data-rapper="31 FAM" data-origin="C" class="rapper-button p-3 rounded-lg">31 FAM</button>
+            <button data-rapper="Porta" data-origin="C" class="rapper-button p-3 rounded-lg">Porta</button>
+            <button data-rapper="Gata Cattana" data-origin="NC" class="rapper-button p-3 rounded-lg">Gata Cattana</button>
+            <button data-rapper="Miss Raisa" data-origin="NC" class="rapper-button p-3 rounded-lg">Miss Raisa</button>
+            <button data-rapper="Rayden" data-origin="NC" class="rapper-button p-3 rounded-lg">Rayden</button>
+            <button data-rapper="Rels B" data-origin="NC" class="rapper-button p-3 rounded-lg">Rels B</button>
+            <button data-rapper="PAWN GANG" data-origin="C" class="rapper-button p-3 rounded-lg">PAWN GANG</button>
+            <button data-rapper="Morad" data-origin="NC" class="rapper-button p-3 rounded-lg">Morad</button>
+            <button data-rapper="FernandoCosta" data-origin="NC" class="rapper-button p-3 rounded-lg">FernandoCosta</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row justify-between items-center bg-gray-800/50 p-4 rounded-lg">
+            <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4 w-full sm:w-auto">
+                <button id="comprova-button" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-6 rounded-lg transition duration-200 transform hover:scale-[1.05] w-full sm:w-auto">
+                    Comprova les meves Seleccions
+                </button>
+                <button id="reinicia-button" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-6 rounded-lg transition duration-200 transform hover:scale-[1.05] w-full sm:w-auto">
+                    Reinicia Joc
+                </button>
+            </div>
+            
+            <div id="result-message" class="text-white text-lg font-bold mt-4 sm:mt-0">
+                (Has seleccionat <span id="selected-count">0</span> de 10)
+            </div>
+        </div>
+        
+        <!-- Àrea de Resposta -->
+        <div id="feedback-area" class="mt-4 p-4 card-bg rounded-lg hidden">
+            <h3 class="text-xl font-bold text-pink-400 mb-2">Feedback de la Comprovació:</h3>
+            <p id="total-score" class="text-lg text-white mb-2">Consulta els colors dels botons: Verd (correcte) i Vermell (incorrecte).</p>
+            <p class="text-sm text-gray-400">Si vols contrastar les teves respostes, utilitza un cercador per comprovar l'origen de cadascun dels 25 artistes. Bona feina!</p>
+        </div>
+    </section>
+
+    <!-- Secció d'Activitat Lúdica 2: Diccionari del Flow (Nou) -->
+    <section class="bg-emerald-900/20 p-6 md:p-8 rounded-xl shadow-2xl">
+        <h2 class="text-2xl md:text-3xl font-bold text-white mb-4 border-b-2 border-emerald-400 pb-2">3. Activitat Lúdica: Diccionari del Flow (Drag & Drop)</h2>
+
+        <p class="text-gray-300 mb-6">Arrossega cada terme de l'esquerra a la seva definició correcta de la dreta.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Zona de termes a Arrossegar (Drag Sources) -->
+            <div id="drag-source-container" class="space-y-3 p-4 card-bg rounded-xl shadow-inner">
+                <h4 class="text-lg font-bold text-emerald-400 mb-4">Termes:</h4>
+                <div id="term-Flow" class="draggable p-3 rounded-lg text-center" draggable="true" data-term="Flow">Flow</div>
+                <div id="term-Sample" class="draggable p-3 rounded-lg text-center" draggable="true" data-term="Sample">Sample</div>
+                <div id="term-Freestyle" class="draggable p-3 rounded-lg text-center" draggable="true" data-term="Freestyle">Freestyle</div>
+                <div id="term-Beat" class="draggable p-3 rounded-lg text-center" draggable="true" data-term="Beat">Beat</div>
+            </div>
+
+            <!-- Zona de Destí (Drop Zones) -->
+            <div id="drop-target-container" class="space-y-3 p-4 card-bg rounded-xl shadow-inner">
+                <h4 class="text-lg font-bold text-emerald-400 mb-4">Definicions:</h4>
+                <div id="drop-Beat" class="dropzone p-3 rounded-lg text-gray-400" data-correct-term="Beat">Base rítmica i instrumental d'una cançó.</div>
+                <div id="drop-Sample" class="dropzone p-3 rounded-lg text-gray-400" data-correct-term="Sample">Fragment d'àudio (melodia, so, etc.) extret d'una altra cançó i utilitzat en una nova producció.</div>
+                <div id="drop-Flow" class="dropzone p-3 rounded-lg text-gray-400" data-correct-term="Flow">Ritme i estil amb què el raper encaixa la seva veu sobre la base musical (cadència).</div>
+                <div id="drop-Freestyle" class="dropzone p-3 rounded-lg text-gray-400" data-correct-term="Freestyle">Improvisació de rimes en el moment, sense preparació prèvia.</div>
+            </div>
+        </div>
+
+        <!-- Botons de Comprovació i Reinici de l'Activitat 3 -->
+        <div class="flex justify-center mt-8 space-x-4">
+            <button id="comprova-drag-button" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-lg transition duration-200 transform hover:scale-[1.05] w-full md:w-1/3">
+                COMPROVA DRAG & DROP
+            </button>
+            <button id="reinicia-drag-button" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-lg transition duration-200 transform hover:scale-[1.05] w-full md:w-1/3">
+                REINICIA DRAG & DROP
+            </button>
+        </div>
+        <div id="drag-feedback-area" class="mt-4 p-4 card-bg rounded-lg hidden">
+            <p id="drag-score" class="text-lg font-bold text-white mb-2"></p>
+        </div>
+    </section>
+
+    <!-- Script d'Interactividad -->
+    <script>
+        // Definició de les respostes correctes del quiz
+        const correctAnswers = {
+            mcq1: 'C', mcq2: 'B', mcq3: 'C', mcq4: 'B', mcq5: 'C', mcq6: 'C', mcq7: 'C', mcq8: 'B', mcq9: 'C', mcq10: 'C',
+            vf1: 'F', vf2: 'F', vf3: 'V', vf4: 'V', vf5: 'V',
+        };
+
+        // ----------------------------------------------------
+        // LOGICA DEL QUIZ DE COMPRENSIÓ (SECCIÓ 1)
+        // ----------------------------------------------------
+
+        // A. Funció per gestionar les seleccions de tipus Test (MCQ)
+        function setupQuizOptions() {
+            document.querySelectorAll('.quiz-option').forEach(button => {
+                button.addEventListener('click', function() {
+                    const qId = this.getAttribute('data-question-id');
+                    // Neteja qualsevol classe de feedback
+                    document.querySelectorAll(`.quiz-option[data-question-id="${qId}"]`).forEach(btn => {
+                        btn.classList.remove('selected', 'correct', 'incorrect');
+                    });
+                    // Selecciona el botó actual
+                    this.classList.add('selected');
+                });
+            });
+        }
+        
+        // B. Funció per gestionar les seleccions de Vertader/Fals
+        function setupVFOptions() {
+            document.querySelectorAll('.vf-button').forEach(button => {
+                button.addEventListener('click', function() {
+                    const qId = this.getAttribute('data-question-id');
+                    const option = this.getAttribute('data-option');
+                    
+                    // Neteja qualsevol classe de feedback i selecció anterior
+                    document.querySelectorAll(`.vf-button[data-question-id="${qId}"]`).forEach(btn => {
+                        btn.classList.remove('selected-v', 'selected-f', 'correct', 'incorrect');
+                        btn.classList.add('bg-gray-600');
+                    });
+
+                    // Selecciona el botó actual
+                    this.classList.remove('bg-gray-600');
+                    if (option === 'V') {
+                        this.classList.add('selected-v');
+                    } else if (option === 'F') {
+                        this.classList.add('selected-f');
+                    }
+                });
+            });
+        }
+
+        // C. Funció per gestionar les preguntes de Relacionar Conceptes (Matching)
+        const matchingState = {
+            m1: { left: null, right: null, matched: new Set() },
+            m2: { left: null, right: null, matched: new Set() }
+        };
+        const MATCHING_PAIRS = {
+            m1: { A: 'Y', B: 'Z', C: 'X' }, // Qosta-Batalles, Elane-Tribade, Marcel-Líder
+            m2: { A: 'Z', B: 'Y', C: 'X' }  // Trap-Ràpid, Boom Bap-Clàssic, Lofi-Relaxat
+        };
+
+        function handleMatchingClick(button) {
+            const group = button.getAttribute('data-match-group');
+            const id = button.getAttribute('data-match-id');
+            const column = button.getAttribute('data-match-column');
+            
+            if (matchingState[group].matched.has(id)) return; 
+
+            button.classList.remove('match-correct', 'match-incorrect');
+
+            const isLeft = column === 'left';
+            const stateKey = isLeft ? 'left' : 'right';
+
+            // 1. Netejar la selecció anterior a la mateixa columna i grup
+            document.querySelectorAll(`.matching-item[data-match-group="${group}"][data-match-column="${column}"]`).forEach(btn => {
+                if (!matchingState[group].matched.has(btn.getAttribute('data-match-id'))) {
+                    btn.classList.remove('selected-match');
+                }
+            });
+
+            // 2. Actualitzar l'estat
+            button.classList.add('selected-match');
+            matchingState[group][stateKey] = id;
+            
+            // 3. Comprovar la parella
+            if (matchingState[group].left && matchingState[group].right) {
+                const leftId = matchingState[group].left;
+                const rightId = matchingState[group].right;
+
+                const correctRightId = MATCHING_PAIRS[group][leftId];
+                let isCorrect = (correctRightId === rightId);
+                
+                const leftButton = document.querySelector(`.matching-item[data-match-group="${group}"][data-match-column="left"][data-match-id="${leftId}"]`);
+                const rightButton = document.querySelector(`.matching-item[data-match-group="${group}"][data-match-column="right"][data-match-id="${rightId}"]`);
+
+
+                if (isCorrect) {
+                    leftButton.classList.add('matched');
+                    rightButton.classList.add('matched');
+                    matchingState[group].matched.add(leftId);
+                    matchingState[group].matched.add(rightId);
+                    
+                } else {
+                    leftButton.classList.remove('selected-match');
+                    rightButton.classList.remove('selected-match');
+                }
+                
+                matchingState[group].left = null;
+                matchingState[group].right = null;
+            }
+        }
+
+        document.querySelectorAll('.matching-item').forEach(button => {
+            button.addEventListener('click', () => handleMatchingClick(button));
+        });
+
+        // D. Funció de Comprovació Global del Quiz
+        document.getElementById('comprova-quiz-button').addEventListener('click', checkFullQuiz);
+        document.getElementById('reinicia-quiz-button').addEventListener('click', resetQuiz);
+        
+        function checkFullQuiz() {
+            let totalQuestions = 17; 
+            let correctCount = 0;
+            const mcqAnswers = ['C', 'B', 'C', 'B', 'C', 'C', 'C', 'B', 'C', 'C'];
+            const vfAnswers = ['F', 'F', 'V', 'V', 'V'];
+            
+            // 1. MCQ (10 preguntes) & Apply Feedback
+            for (let i = 1; i <= 10; i++) {
+                const container = document.querySelector(`[data-question-id="mcq${i}"]`).closest('.quiz-container').querySelector('.space-y-2');
+                const selectedButton = container.querySelector('.quiz-option.selected');
+                const correctAnswer = mcqAnswers[i - 1];
+
+                if (selectedButton) {
+                    const selectedOption = selectedButton.getAttribute('data-option');
+                    selectedButton.disabled = true;
+
+                    if (selectedOption === correctAnswer) {
+                        selectedButton.classList.add('correct');
+                        correctCount++;
+                    } else {
+                        selectedButton.classList.add('incorrect');
+                        container.querySelector(`.quiz-option[data-option="${correctAnswer}"]`).classList.add('correct');
+                    }
+                }
+                container.querySelectorAll('.quiz-option').forEach(btn => btn.disabled = true);
+            }
+
+            // 2. V/F (5 preguntes) & Apply Feedback
+            for (let i = 1; i <= 5; i++) {
+                const container = document.querySelector(`[data-question-id="vf${i}"]`).closest('.quiz-container').querySelector('.flex.space-x-4');
+                const selectedButton = container.querySelector('.vf-button.selected-v, .vf-button.selected-f');
+                const correctAnswer = vfAnswers[i - 1];
+                
+                if (selectedButton) {
+                    const selectedOption = selectedButton.getAttribute('data-option');
+                    selectedButton.disabled = true;
+                    
+                    if (selectedOption === correctAnswer) {
+                        selectedButton.classList.add('correct');
+                        correctCount++;
+                    } else {
+                        selectedButton.classList.add('incorrect');
+                        container.querySelector(`.vf-button[data-option="${correctAnswer}"]`).classList.add('correct');
+                    }
+                }
+                container.querySelectorAll('.vf-button').forEach(btn => btn.disabled = true);
+            }
+
+            // 3. Matching (2 preguntes, 1 punt per joc complet) & Apply Feedback
+            const matchGroups = ['m1', 'm2'];
+
+            matchGroups.forEach(group => {
+                const container = document.querySelector(`[data-match-group="${group}"]`).closest('.quiz-container');
+                const matchedCount = container.querySelectorAll('.matching-item.matched').length;
+
+                // 3a. Puntuació: 1 punt per 6/6 matches (joc complet)
+                if (matchedCount === 6) {
+                    correctCount++; 
+                    container.querySelectorAll('.matching-item').forEach(btn => btn.classList.add('match-correct'));
+                } else {
+                    // 3b. Feedback visual per matches incomplets o incorrectes no matchejats
+                    container.querySelectorAll('.matching-item').forEach(button => {
+                        button.disabled = true;
+                        if (!button.classList.contains('matched')) {
+                            // Marcar els que queden sense fer com a incorrectes/pendents
+                            button.classList.add('match-incorrect');
+                        } else {
+                             // Si està matchejat, hauria de ser correcte (però només sumem 1 punt al final)
+                             button.classList.add('match-correct');
+                        }
+                    });
+                }
+            });
+
+            // --- Final Score Display ---
+            document.getElementById('quiz-score').innerHTML = `Has obtingut ${correctCount} respostes correctes de ${totalQuestions}.`;
+            document.getElementById('quiz-feedback-area').classList.remove('hidden');
+        }
+        
+        function resetQuiz() {
+            // Reset MCQ and V/F
+            document.querySelectorAll('.quiz-option, .vf-button').forEach(button => {
+                button.classList.remove('selected', 'selected-v', 'selected-f', 'correct', 'incorrect');
+                button.classList.add('bg-gray-600');
+                button.disabled = false;
+            });
+            // Reset Matching
+            document.querySelectorAll('.matching-item').forEach(button => {
+                button.classList.remove('selected-match', 'matched', 'match-correct', 'match-incorrect');
+                button.disabled = false;
+            });
+            matchingState.m1.matched.clear();
+            matchingState.m2.matched.clear();
+            matchingState.m1.left = null;
+            matchingState.m1.right = null;
+            matchingState.m2.left = null;
+            matchingState.m2.right = null;
+
+            // Reset UI
+            document.getElementById('comprova-quiz-button').disabled = false;
+            document.getElementById('quiz-feedback-area').classList.add('hidden');
+        }
+
+
+        // ----------------------------------------------------
+        // LOGICA D'INTERACTIVITAT DE RAPPERS (SECCIÓ 2)
+        // ----------------------------------------------------
+        const RAPPER_COUNT_TARGET = 10;
+        const correctRappers = ['Elane', 'Khaay', 'Qosta', 'Senyor Oca', 'Bad Gyal', 'Tribade', 'Santa Salut', 'Lágrimas de Sangre', 'Qimera', '31 FAM', 'PAWN GANG', 'Porta']; 
+        let selectedRappers = [];
+        const rapperList = document.getElementById('rapper-list');
+        const selectedCountSpan = document.getElementById('selected-count');
+        const comprovaButton = document.getElementById('comprova-button');
+        const reiniciaButton = document.getElementById('reinicia-button');
+        const feedbackArea = document.getElementById('feedback-area');
+
+        function updateRapperCount(button) {
+            const rapperName = button.getAttribute('data-rapper');
+            const isSelected = button.classList.toggle('selected-rapper');
+
+            if (isSelected) {
+                selectedRappers.push(rapperName);
+            } else {
+                selectedRappers = selectedRappers.filter(name => name !== rapperName);
+            }
+            selectedCountSpan.textContent = selectedRappers.length;
+            
+            if (selectedRappers.length > RAPPER_COUNT_TARGET) {
+                 selectedCountSpan.classList.add('text-red-500');
+            } else {
+                 selectedCountSpan.classList.remove('text-red-500');
+            }
+        }
+
+        function checkRapperSelection() {
+            feedbackArea.classList.remove('hidden');
+            comprovaButton.disabled = true;
+            
+            document.querySelectorAll('.rapper-button').forEach(button => {
+                const rapperName = button.getAttribute('data-rapper');
+                const isSelected = button.classList.contains('selected-rapper');
+                const isCorrectOrigin = correctRappers.includes(rapperName);
+                
+                button.classList.remove('selected-rapper');
+                button.disabled = true;
+
+                if (isSelected) {
+                    if (isCorrectOrigin) {
+                        button.classList.add('correct'); // VERD: Seleccionat Correctament (és català)
+                    } else {
+                        button.classList.add('incorrect'); // VERMELL: Seleccionat Incorrectament (no és català)
+                    }
+                } else {
+                    button.style.opacity = '0.5';
+                }
+            });
+            
+            const totalSelected = document.querySelectorAll('.rapper-button.correct').length + document.querySelectorAll('.rapper-button.incorrect').length;
+            const correctSelected = document.querySelectorAll('.rapper-button.correct').length;
+            
+            let feedbackText = `Has seleccionat ${totalSelected} artistes. ${correctSelected} han estat encerts.`;
+            document.getElementById('total-score').innerHTML = feedbackText;
+        }
+
+        function resetRapperSelection() {
+            selectedRappers = [];
+            selectedCountSpan.textContent = '0';
+            selectedCountSpan.classList.remove('text-red-500');
+            feedbackArea.classList.add('hidden');
+            comprovaButton.disabled = false;
+            
+            document.querySelectorAll('.rapper-button').forEach(button => {
+                button.classList.remove('selected-rapper', 'correct', 'incorrect');
+                button.disabled = false;
+                button.style.opacity = '1';
+            });
+        }
+        
+        // ----------------------------------------------------
+        // LOGICA DRAG & DROP (SECCIÓ 3)
+        // ----------------------------------------------------
+        let currentDrag = null;
+        const dragDropState = {
+            'drop-Beat': null,
+            'drop-Sample': null,
+            'drop-Flow': null,
+            'drop-Freestyle': null,
+        };
+
+        function setupDragDrop() {
+            const draggables = document.querySelectorAll('.draggable');
+            const dropzones = document.querySelectorAll('.dropzone');
+
+            // Drag Handlers
+            draggables.forEach(draggable => {
+                draggable.addEventListener('dragstart', (e) => {
+                    currentDrag = e.target.getAttribute('data-term');
+                    e.dataTransfer.setData('text/plain', currentDrag);
+                    setTimeout(() => e.target.classList.add('opacity-50'), 0);
+                });
+                draggable.addEventListener('dragend', (e) => {
+                    e.target.classList.remove('opacity-50');
+                    currentDrag = null;
+                });
+            });
+
+            // Drop Handlers
+            dropzones.forEach(dropzone => {
+                dropzone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (!dropzone.querySelector('.draggable')) {
+                        dropzone.classList.add('drag-over');
+                    }
+                });
+                dropzone.addEventListener('dragleave', () => {
+                    dropzone.classList.remove('drag-over');
+                });
+                dropzone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove('drag-over');
+
+                    if (!dropzone.querySelector('.draggable')) {
+                        const term = e.dataTransfer.getData('text/plain');
+                        const draggedElement = document.getElementById(`term-${term}`);
+                        
+                        // Moure l'element al dropzone
+                        dropzone.appendChild(draggedElement);
+                        draggedElement.classList.remove('draggable', 'bg-blue-500');
+                        draggedElement.classList.add('drag-match');
+
+                        // Actualitzar estat
+                        dragDropState[dropzone.id] = term;
+                    }
+                });
+            });
+        }
+
+        function checkDragDrop() {
+            let correctCount = 0;
+            const totalTerms = 4;
+            document.getElementById('comprova-drag-button').disabled = true;
+
+            document.querySelectorAll('.dropzone').forEach(dropzone => {
+                const correctTerm = dropzone.getAttribute('data-correct-term');
+                const droppedElement = dropzone.querySelector('.drag-match');
+                
+                dropzone.classList.remove('correct-drop', 'incorrect-drop');
+
+                if (droppedElement) {
+                    const droppedTerm = droppedElement.getAttribute('data-term');
+                    if (droppedTerm === correctTerm) {
+                        dropzone.classList.add('correct-drop');
+                        droppedElement.classList.add('bg-emerald-600');
+                        correctCount++;
+                    } else {
+                        dropzone.classList.add('incorrect-drop');
+                        droppedElement.classList.add('bg-red-600');
+                    }
+                }
+            });
+
+            document.getElementById('drag-score').innerHTML = `Has encertat ${correctCount} de ${totalTerms} termes!`;
+            document.getElementById('drag-feedback-area').classList.remove('hidden');
+        }
+        
+        function resetDragDrop() {
+            const dragSourceContainer = document.getElementById('drag-source-container');
+            const draggables = document.querySelectorAll('.drag-match');
+            
+            draggables.forEach(draggable => {
+                draggable.classList.remove('drag-match', 'bg-emerald-600', 'bg-red-600');
+                draggable.classList.add('draggable', 'bg-blue-500');
+                draggable.style.transform = ''; // Per si s'havia mogut
+                draggable.style.opacity = '1';
+                dragSourceContainer.appendChild(draggable);
+            });
+
+            document.querySelectorAll('.dropzone').forEach(dropzone => {
+                dropzone.classList.remove('correct-drop', 'incorrect-drop');
+                dropzone.classList.remove('drag-over');
+            });
+            
+            // Reset estat
+            Object.keys(dragDropState).forEach(key => dragDropState[key] = null);
+            document.getElementById('comprova-drag-button').disabled = false;
+            document.getElementById('drag-feedback-area').classList.add('hidden');
+        }
+
+        // ----------------------------------------------------
+        // Inicialització i Listeners Globals
+        // ----------------------------------------------------
+        document.addEventListener('DOMContentLoaded', () => {
+            // Secció 1
+            setupQuizOptions();
+            setupVFOptions();
+            document.getElementById('comprova-quiz-button').addEventListener('click', checkFullQuiz);
+            document.getElementById('reinicia-quiz-button').addEventListener('click', resetQuiz);
+
+            // Secció 2
+            rapperList.addEventListener('click', (event) => {
+                if (event.target.classList.contains('rapper-button') && !comprovaButton.disabled) {
+                    updateRapperCount(event.target);
+                }
+            });
+            comprovaButton.addEventListener('click', checkRapperSelection);
+            reiniciaButton.addEventListener('click', resetRapperSelection);
+            
+            // Secció 3
+            setupDragDrop();
+            document.getElementById('comprova-drag-button').addEventListener('click', checkDragDrop);
+            document.getElementById('reinicia-drag-button').addEventListener('click', resetDragDrop);
+        });
+    </script>
+</body>
+</html>
